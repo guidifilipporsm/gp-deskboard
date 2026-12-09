@@ -1,7 +1,7 @@
 {
   "formato": 1,
-  "versione": 1793404462,
-  "generato": "2026-10-31 00:54",
+  "versione": 1796824841,
+  "generato": "2026-12-09 15:00",
   "anni": [2025, 2026],
   "firmware_ultimo": "",
   "posti": [
@@ -246,6 +246,7 @@
     [2026, "MotoGP", "BK8 Gresini Racing MotoGP", "#5C73D6", 3],
     [2026, "MotoGP", "Castrol Honda LCR", "#EBEBEB", 4],
     [2026, "MotoGP", "Ducati Lenovo Team", "#A80000", 5],
+    [2026, "MotoGP", "God55 Castrol Honda LCR", "#EBEBEB", 4],
     [2026, "MotoGP", "Honda HRC Castrol", "#E40000", 6],
     [2026, "MotoGP", "Monster Energy Yamaha MotoGP Team", "#000340", 7],
     [2026, "MotoGP", "Pertamina Enduro VR46 Racing Team", "#E3FD04", 8],
@@ -254,8 +255,10 @@
     [2026, "MotoGP", "Red Bull KTM Factory Racing", "#FF3908", 10],
     [2026, "MotoGP", "Red Bull KTM Tech3", "#C92C02", 11],
     [2026, "MotoGP", "SuperFile Trackhouse MotoGP Team", "#004AC2", 12],
+    [2026, "MotoGP", "Tech3 Racing", "#C92C02", 11],
     [2026, "MotoGP", "Trackhouse MotoGP Team", "#004AC2", 12],
     [2026, "MotoGP", "Yamaha Factory Racing", "#000340", 7],
+    [2026, "MotoGP", "Yamaha Factory Racing Team", "#000340", 7],
     [2026, "Moto2", "BETA Tools SpeedRS Team", "#015298", 13],
     [2026, "Moto2", "BLU CRU Pramac Yamaha Moto2", "#021136", 14],
     [2026, "Moto2", "CFMOTO Aspar European Privilege Team", "#029EB7", 15],
