@@ -13,9 +13,10 @@
 # fanno lo stesso e la corsa finisce rossa (GitHub manda la mail). Mai un numero inventato.
 #
 # Uso: python strumenti/genera_circuiti.py [--foto cartella]
-import datetime, itertools, json, math, os, re, subprocess, sys, tempfile, time
+import datetime, io, itertools, json, math, os, re, sys, time
 import numpy as np
 import requests
+from pypdf import PdfReader
 from svgelements import SVG, Path, Shape
 
 QUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -59,25 +60,32 @@ def nome_breve(s):
 
 
 def record_dal_pdf(dati):
-    with tempfile.TemporaryDirectory() as d:
-        p = os.path.join(d, 'c.pdf'); open(p, 'wb').write(dati)
-        t = subprocess.run(['pdftotext', '-layout', '-enc', 'UTF-8', p, '-'], capture_output=True, check=True).stdout.decode('utf8', 'replace')
+    """pypdf in modo "layout": ogni riga tiene insieme record, anno, pilota e valore. Versione FISSA in circuiti.yml:
+    pdftotext e' un programma diverso su Windows e su Linux e impaginava in modo diverso (16/12)."""
+    t = '\n'.join(p.extract_text(extraction_mode='layout') for p in PdfReader(io.BytesIO(dati)).pages)
     t = t.split('CIRCUIT DATA')[0]      # sotto c'e' la tabella dell'edizione prima
-    riga = r'\s+(\d{4})\s+(\S.*?)\s*\(\w{3}\)'
-    giri, gare, vel = (re.findall(k + riga, t) for k in ('All-Time Lap Record', 'Best Race Lap', 'Top Speed'))
-    # La colonna dei tempi scivola di una riga rispetto ai nomi: si leggono in ordine, (giro, gara, pole) x categoria
-    tempi = [int(m) * 60000 + int(s) * 1000 + int(c) for m, s, c in re.findall(r"(\d)'(\d\d)\.(\d{3})", t)]
-    kmh = [float(m) for m in re.findall(r'Top Speed\s+\d{4}.*?([\d.]+) Km/h', t)]
-    if not len(giri) == len(gare) == len(vel) == len(kmh) == 3 or len(tempi) != 9:
-        raise NonTorna(f'PDF diverso dal previsto: {len(giri)} giri, {len(gare)} gare, {len(vel)} velocita, {len(tempi)} tempi')
+    righe = {k: [] for k in ('All-Time Lap Record', 'Best Race Lap', 'Top Speed')}
+    for l in t.splitlines():
+        for k in righe:
+            if k not in l: continue
+            l = l.split(k, 1)[1]
+            anno = re.search(r'(?<!\d)20\d\d(?!\d)', l)
+            if not anno: raise NonTorna(f'PDF: {k} senza anno: "{l.strip()}"')
+            l = l[:anno.start()] + ' ' + l[anno.end():]      # nel formato 2025 l'anno cade in mezzo al nome
+            nome = re.match(r'\s*(\S.*?)\s*\(\w{3}\)', l)
+            tempo, kmh = re.search(r"(\d)'(\d\d)\.(\d{3})", l), re.search(r'(\d{3}\.\d) Km/h', l)
+            v = kmh and round(float(kmh[1]) * 10) if k == 'Top Speed' else tempo and int(tempo[1]) * 60000 + int(tempo[2]) * 1000 + int(tempo[3])
+            if not nome or not v: raise NonTorna(f'PDF: {k} non letto: "{l.strip()}"')
+            righe[k].append([nome_breve(nome[1]), int(anno[0]), v])
+    giri, gare, vel = righe.values()
+    if not len(giri) == len(gare) == len(vel) == 3:
+        raise NonTorna(f'PDF diverso dal previsto: {len(giri)} giri, {len(gare)} gare, {len(vel)} velocita')
     r = {}
     for i, c in enumerate(CATEGORIE):
-        a, g, p = tempi[i * 3:i * 3 + 3]
-        if not (60000 < a <= g < 180000 and a <= p < 180000): raise NonTorna(f'PDF: tempi incoerenti {c} {a} {g} {p}')
-        if not 180 < kmh[i] < 400: raise NonTorna(f'PDF: top speed {c} {kmh[i]}')
-        r[c] = {'giro': [nome_breve(giri[i][1]), int(giri[i][0]), a], 'gara': [nome_breve(gare[i][1]), int(gare[i][0]), g],
-                'velocita': [nome_breve(vel[i][1]), int(vel[i][0]), round(kmh[i] * 10)]}
-    if not kmh[0] > kmh[1] > kmh[2]: raise NonTorna(f'PDF: top speed in ordine strano {kmh}')
+        if not 60000 < giri[i][2] <= gare[i][2] < 180000: raise NonTorna(f'PDF: tempi incoerenti {c} {giri[i]} {gare[i]}')
+        if not 1800 < vel[i][2] < 4000: raise NonTorna(f'PDF: top speed {c} {vel[i]}')
+        r[c] = {'giro': giri[i], 'gara': gare[i], 'velocita': vel[i]}
+    if not vel[0][2] > vel[1][2] > vel[2][2]: raise NonTorna(f'PDF: top speed in ordine strano {vel}')
     return r
 
 

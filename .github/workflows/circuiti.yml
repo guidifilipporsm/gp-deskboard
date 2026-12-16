@@ -30,8 +30,7 @@ jobs:
           python-version: "3.12"
       - name: Librerie
         run: |
-          pip install -q requests==2.32.* numpy==2.* svgelements==1.9.6
-          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          pip install -q requests==2.32.* numpy==2.* svgelements==1.9.6 pypdf==5.9.0
       - name: Genera
         id: genera
         continue-on-error: true      # i circuiti riusciti si pubblicano lo stesso
