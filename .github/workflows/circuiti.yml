@@ -1,0 +1,57 @@
+# Circuiti del display, aggiornati DA SOLI ogni giorno (strumenti/genera_circuiti.py). Nessun computer di casa e nessun
+# token da rinnovare: basta il permesso interno di GitHub. Se una corsa salta, rimedia quella del giorno dopo.
+# Corsa rossa = almeno un circuito non torna: GitHub manda la mail, sul display resta il file di prima.
+name: Circuiti
+
+on:
+  schedule:
+    - cron: "23 4 * * *"     # ogni giorno
+    - cron: "23 20 * * 0"    # domenica sera: il PDF del GP appena corso
+  workflow_dispatch:
+  push:
+    paths: ["strumenti/genera_circuiti.py", ".github/workflows/circuiti.yml"]
+
+concurrency:
+  group: circuiti
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  circuiti:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Librerie
+        run: |
+          pip install -q requests==2.32.* numpy==2.* svgelements==1.9.6
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Genera
+        id: genera
+        continue-on-error: true      # i circuiti riusciti si pubblicano lo stesso
+        run: python strumenti/genera_circuiti.py
+      - name: Pubblica
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # segno di vita mensile: GitHub spegne gli orari dei repository pubblici fermi da 60 giorni
+          if [ "$(date -u +%d)" = "01" ]; then date -u +%F > circuiti/ultimo_controllo.txt; fi
+          git add circuiti
+          if git diff --cached --quiet; then echo "niente di nuovo"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Circuiti: aggiornamento automatico"
+          git pull --rebase -q && git push
+          # i commit fatti da un'Action non aggiornano GitHub Pages da soli: si chiede a mano
+          gh api -X POST "repos/${{ github.repository }}/pages/builds"
+      - name: Esito
+        if: steps.genera.outcome == 'failure'
+        run: |
+          echo "::error::uno o piu' circuiti non tornano: vedi il passo Genera"
+          exit 1

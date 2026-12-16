@@ -30,6 +30,7 @@ Telegram: **non** è in questo repository né sulla pagina.
 | `licenze/`, `THIRD_PARTY_NOTICES.md` | avvisi delle librerie del firmware |
 | `test/` | test automatici (senza display) |
 | `colori/` | `colori_team.json`: colori dei team, GENERATO da `strumenti/genera_colori_team.py` del firmware (mai a mano); i display lo scaricano nei weekend di gara |
+| `circuiti/` | un file per circuito (misure, record, punti del tracciato), GENERATO ogni giorno da `.github/workflows/circuiti.yml` con `strumenti/genera_circuiti.py`: mai a mano |
 
 ## Provarla
 
